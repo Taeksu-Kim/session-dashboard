@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 B — 파트보</title>
+<style>
+/* 공통 토큰 (시안 A 와 같음) */
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../ask_panel/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../ask_panel/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../ask_panel/static/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --ff: Pretendard, sans-serif; --mono: ui-monospace, "D2Coding", Consolas, monospace;
+  --floor: #D6DBE2; --floor-ink: #2C3440; --floor-ink-2: #4E5866;
+  --sheet: #FFFFFF; --sheet-head: #F4F6F8; --rule: #DDE2E8; --staff: #C3CAD3;
+  --ink: #1C222B; --ink-2: #44505C; --ink-3: #5F6A76; --ink-4: #8B949E; --line-2: #BFC6CE;
+  --work: #1F7A4A; --block: #B3261E; --block-bg: #FBEDEC;
+  --navy: #2A4B8D; --navy-weak: #E8EEF8;
+  --r-sheet: 14px; --r-face: 8px; --r-c: 6px;
+  --sh-sheet: 0 1px 2px rgba(20,30,45,.10), 0 6px 20px rgba(20,30,45,.10);
+  --gut: 20px; --lab: 340px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--floor); color: var(--ink); font: 400 14px/1.45 var(--ff); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; word-break: keep-all; overflow-wrap: anywhere; }
+button, input, textarea { font-family: var(--ff); }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.btn { border: 1px solid var(--line-2); background: #fff; color: var(--ink); border-radius: var(--r-c); padding: 6px 12px; font: 500 13px/1.2 var(--ff); display: inline-flex; gap: 6px; align-items: center; min-height: 30px; cursor: pointer; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 600; }
+.link { background: none; border: 0; color: var(--navy); font: 500 13px/1.2 var(--ff); padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+
+/* 위 머리 (총보와 같음) */
+.mo-top { display: flex; align-items: center; gap: 24px; padding: 12px var(--gut) 0; flex: none; }
+.mo-logo { font: 600 15px/1.2 var(--ff); color: var(--floor-ink); }
+.mo-tabs { display: flex; gap: 2px; align-self: stretch; }
+.mo-tab { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 11px; color: var(--floor-ink-2); font: 500 14px/1.2 var(--ff); border-bottom: 2px solid transparent; }
+.mo-tab[aria-current] { color: var(--floor-ink); border-bottom-color: var(--floor-ink); font-weight: 600; }
+.mo-tab.ask { margin-left: 10px; position: relative; } .mo-tab.ask::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 14px; width: 1px; background: #B3BBC6; }
+.mo-top-r { margin-left: auto; display: flex; gap: 16px; align-items: center; padding-bottom: 8px; color: var(--floor-ink-2); font-size: 12.5px; }
+.conn { display: inline-flex; gap: 6px; align-items: center; } .conn::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--work); }
+.glyph { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+.glyph.working { background: var(--work); } .glyph.ended { background: var(--staff); } .glyph.blocked { background: var(--block); border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
+
+.view { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 41%); gap: var(--gut); padding: 6px var(--gut) var(--gut); }
+.sheet { background: var(--sheet); border-radius: var(--r-sheet); box-shadow: var(--sh-sheet), 0 0 0 1px rgba(20,30,45,.07); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+/* 머리 = 조작층: 질문 넣기 */
+.ak-head { flex: none; padding: 16px 24px 12px; background: var(--sheet-head); border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 10px; }
+.ak-q { display: block; width: 100%; resize: none; border: 1px solid var(--line-2); border-radius: var(--r-face); padding: 10px 12px; font: 400 15px/1.5 var(--ff); color: var(--ink); background: #fff; min-height: 66px; }
+.ak-q::placeholder { color: var(--ink-4); }
+.ak-ctl { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ctl { display: inline-flex; align-items: center; gap: 8px; font: 500 12.5px/1 var(--ff); color: var(--ink-3); }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line-2); border-radius: var(--r-c); background: #fff; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 4px; color: var(--ink-2); font: 500 13px/1.2 var(--ff); min-height: 24px; }
+.seg button[aria-pressed="true"] { color: var(--navy); background: var(--navy-weak); box-shadow: inset 0 0 0 1px rgba(42,75,141,.35); font-weight: 600; }
+.ak-ctl .send { margin-left: auto; padding: 7px 16px; }
+.send kbd { font: 500 11.5px/1 var(--ff); opacity: .8; }
+.ak-memo { display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.ak-memo b { font-weight: 600; color: var(--ink); flex: none; }
+.ak-memo .link { flex: none; white-space: nowrap; }
+.ak-memo .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ak-memo .out { margin-left: auto; color: var(--ink-3); font-size: 12px; white-space: nowrap; flex: none; }
+
+/* 시안 B: 파트보 — 질문마다 파트 한 줄, 그 아래 답이 가사처럼 흐른다 (모든 답이 동시에 보임) */
+.view { grid-template-columns: minmax(0, 1fr); }
+.ruler { display: grid; grid-template-columns: var(--lab) 1fr; height: 32px; align-items: end; position: sticky; top: 0; z-index: 3; background: var(--sheet); border-bottom: 1px solid var(--rule); }
+.range { margin: 0 0 4px -8px; display: inline-flex; gap: 2px; }
+.range button { border: 0; background: none; font: 500 12.5px/1.2 var(--ff); color: var(--ink-2); padding: 4px 10px; border-radius: 4px; }
+.range button[aria-pressed="true"] { background: var(--navy-weak); color: var(--navy); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(42,75,141,.35); }
+.ticks { position: relative; height: 100%; }
+.tk { position: absolute; bottom: 6px; transform: translateX(-50%); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.tk.now { transform: translateX(-100%); color: var(--ink); font-weight: 600; }
+.score { flex: 1; min-height: 0; overflow: auto; padding: 0 24px; }
+.part { display: grid; grid-template-columns: var(--lab) minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
+.p-head { padding: 14px 20px 14px 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.p-q { display: flex; gap: 8px; align-items: baseline; }
+.p-q .glyph { transform: translateY(-1px); }
+.p-q h3 { margin: 0; font: 600 14.5px/1.4 var(--ff); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.p-st { margin-left: 17px; font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.p-st .tn { font-weight: 500; color: var(--ink); }
+.p-st code { font-family: var(--mono); font-size: 11.5px; }
+.p-st .sec { font-weight: 600; color: var(--ink); }
+.p-st .meta { color: var(--ink-3); }
+.p-st .err { color: var(--block); }
+.p-act { margin: 2px 0 0 9px; display: flex; gap: 2px; }
+.p-body { padding: 8px 0 12px; min-width: 0; }
+.strip { position: relative; height: 18px; }
+.strip svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lyr { margin-top: 6px; font-size: 14px; line-height: 1.7; max-height: 168px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.lyr.short { -webkit-mask-image: none; mask-image: none; }
+.md p { margin: 0 0 6px; } .md ul, .md ol { margin: 0 0 6px; padding-left: 20px; } .md li { margin: 1px 0; }
+.md code { font-family: var(--mono); font-size: 12.5px; background: rgba(42,75,141,.07); padding: 1px 4px; border-radius: 3px; }
+.md b { font-weight: 600; }
+.caret { display: inline-block; width: 7px; height: 15px; background: var(--work); vertical-align: -2px; margin-left: 2px; }
+.wait { color: var(--ink-3); font-size: 13.5px; margin: 8px 0 0; }
+.part.folded .p-head { padding: 8px 20px 8px 0; flex-direction: row; align-items: center; }
+.part.folded h3 { font-weight: 400; color: var(--ink-2); font-size: 14px; -webkit-line-clamp: 1; }
+.part.folded .p-body { padding: 8px 0; color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.glyph.ended { background: var(--staff); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+</svg>
+<header class="mo-top">
+  <span class="mo-logo">ask_panel</span>
+  <nav class="mo-tabs"><a class="mo-tab">개요</a><a class="mo-tab"><span class="glyph blocked"></span>bazaar</a><a class="mo-tab"><span class="glyph working"></span>youtube</a><a class="mo-tab ask" aria-current="page">질문</a></nav>
+  <div class="mo-top-r"><span>요약 Haiku $0.01 / $0.50</span><span class="conn">연결됨</span></div>
+</header>
+<div class="view">
+  <section class="sheet">
+
+    <div class="ak-head">
+      <textarea class="ak-q" rows="2" placeholder="질문을 적으세요 — Enter 로 넣고, 줄바꿈은 Shift+Enter. 답을 기다리지 않고 이어서 넣어도 됩니다"></textarea>
+      <div class="ak-ctl">
+        <span class="ctl">맥락 <span class="seg"><button>없음</button><button aria-pressed="true">메모</button><button>전체</button></span></span>
+        <span class="ctl">답할 쪽 <span class="seg"><button aria-pressed="true">Claude</button><button>로컬 Qwen</button></span></span>
+        <button class="btn primary send">넣기 <kbd>Enter</kbd></button>
+      </div>
+      <div class="ak-memo"><b>메모</b><span class="tx" id="memo"></span><button class="link">고치기</button><span class="out">Claude 로 보내면 질문·메모가 Anthropic 으로 나감</span></div>
+    </div>
+    <div class="score" id="score">
+      <div class="ruler"><div><span class="range"><button aria-pressed="true">최근</button><button>30분</button><button>오늘</button></span></div><div class="ticks" id="ticks"></div></div>
+      <div id="parts"></div>
+    </div>
+  </section>
+</div>
+<script src="sample.js"></script>
+<script>
+const S = window.SAMPLE, NOW = S.now;
+
+
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hm = (s) => { const d = new Date(s * 1000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const hms = (s) => { const d = new Date(s * 1000); return hm(s) + ":" + String(d.getSeconds()).padStart(2, "0"); };
+const secs = (s) => { s = Math.round(s); return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`; };
+const clock = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function inline(s) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+function md(t) {
+  const out = []; let list = null;
+  for (const line of t.split("\n")) {
+    let m;
+    if ((m = line.match(/^- (.*)/))) { if (list !== "ul") { if (list) out.push(`</${list}>`); out.push("<ul>"); list = "ul"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if ((m = line.match(/^\d+\. (.*)/))) { if (list !== "ol") { if (list) out.push(`</${list}>`); out.push("<ol>"); list = "ol"; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if (list) { out.push(`</${list}>`); list = null; }
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("");
+}
+document.getElementById("memo").textContent = S.memo.text;
+const ctxText = (t) => t.context === "full" ? `가지: ${t.fork}` : t.context === "none" ? "맥락 없음" : "";
+const beText = (t) => t.backend === "local" ? "로컬 Qwen" : "";
+
+/* 창: 5분 (자동 — 만드는 중 + 최근 10분 안에 끝난 것이 들어가는 가장 좁은 창) */
+const x1 = NOW;
+const batch = S.threads.filter((t) => t.status === 'running' || (t.end && NOW - t.end < 300));
+const first0 = Math.min(...batch.map((t) => t.asked));
+const x0 = first0 - (x1 - first0) * 0.06, step = 60;
+function liveTool(t) { return t.tools.find((u) => u.end == null); }
+function line2(t) {
+  if (t.status === "running") {
+    const u = liveTool(t);
+    if (u) return `<span class="tn">찾는 중</span><span class="tn" style="font-weight:400;color:var(--ink-2)">${esc(u.name)}</span><code>${esc(u.brief)}</code><span class="sec">${secs(NOW - u.at)}</span>`;
+    if (!t.text) return `<span class="dim">첫 글자를 기다리는 중</span><span class="sec">${secs(NOW - t.asked)}</span>`;
+    const tail = t.text.replace(/\s+/g, " ").slice(-70);
+    return `<span class="tail">…${esc(tail)}</span>`;
+  }
+  const tg = [ctxText(t), beText(t)].filter(Boolean).map((x) => `<span class="tag">${esc(x)}</span>`).join("");
+  if (t.status === "error") return `<span class="err">오류 — ${esc(t.error.split(". ").slice(-2, -1)[0] || t.error)}</span>`;
+  if (t.status === "cancelled") return `<span class="dim">멈춤 ${hm(t.end)}</span>${tg}`;
+  return `<span><b style="font-weight:600;color:var(--ink)">나옴</b> ${hms(t.end)}</span><span>${secs(t.end - t.asked)} 걸림</span>${t.cost != null ? `<span>$${t.cost.toFixed(3)}</span>` : ""}${tg}`;
+}
+function glyph(t) {
+  if (t.status === "running") return '<span class="glyph working"></span>';
+  if (t.status === "error") return '<span class="glyph blocked"></span>';
+  return `<span class="glyph ended"></span>`;
+}
+const rows = S.threads.slice().sort((a, b) => b.asked - a.asked);
+function st(t) {
+  const meta = [t.backend === "local" ? "로컬 Qwen" : "Claude", t.context === "full" ? `전체 — ${t.fork}` : t.context === "none" ? "맥락 없음" : "메모"].join("  ");
+  if (t.status === "running") {
+    const u = liveTool(t);
+    const now = u ? `<span><span class="tn">찾는 중</span> ${esc(u.name)} <code>${esc(u.brief)}</code> <span class="sec">${secs(NOW - u.at)}</span></span>`
+      : t.text ? `<span><span class="tn">답하는 중</span> ${clock(NOW - t.asked)}</span>` : `<span>첫 글자를 기다리는 중 <span class="sec">${secs(NOW - t.asked)}</span></span>`;
+    return `${now}<span class="meta">${hm(t.asked)} 넣음  ${meta}</span>`;
+  }
+  if (t.status === "error") return `<span class="err">오류 ${hm(t.end)}</span><span class="meta">${hm(t.asked)} 넣음  ${meta}</span>`;
+  if (t.status === "cancelled") return `<span>멈춤 ${hm(t.end)}</span><span class="meta">${hm(t.asked)} 넣음  ${meta}</span>`;
+  return `<span><span class="tn">나옴</span> ${hms(t.end)}  ${secs(t.end - t.asked)} 걸림${t.cost != null ? `  $${t.cost.toFixed(3)}` : ""}</span><span class="meta">${hm(t.asked)} 넣음  ${meta}</span>`;
+}
+function act(t) {
+  if (t.status === "running") return `<button class="btn quiet"><svg class="i"><use href="#i-stop"/></svg>멈추기</button>`;
+  return `<button class="btn quiet"><svg class="i"><use href="#i-reply"/></svg>이어 묻기</button><button class="btn quiet"><svg class="i"><use href="#i-copy"/></svg>복사</button>`;
+}
+document.getElementById("parts").innerHTML = rows.map((t) => {
+  const folded = (t.end || NOW) < x0;
+  if (folded) return `<div class="part folded"><div class="p-head"><span class="p-q">${glyph(t)}<h3>${esc(t.q)}</h3></span></div><div class="p-body">${hm(t.asked)} — ${esc((t.status === "error" ? "오류 — " + t.error : t.text).replace(/\s+/g, " "))}</div></div>`;
+  const body = t.text ? `<div class="lyr md ${t.text.length < 260 ? "short" : ""}">${md(t.text)}${t.status === "running" ? '<span class="caret"></span>' : ""}</div>` : `<p class="wait">${t.tools.length ? "도구를 쓰는 동안은 글이 나오지 않습니다 — " + t.tools.map((u) => u.name + " " + u.brief).join(", ") : "첫 글자를 기다리는 중"}</p>`;
+  return `<div class="part" data-id="${t.id}"><div class="p-head"><div class="p-q">${glyph(t)}<h3>${esc(t.q)}</h3></div><div class="p-st">${st(t)}</div><div class="p-act">${act(t)}</div></div>
+    <div class="p-body"><div class="strip"></div>${body}</div></div>`;
+}).join("") + `<div class="part folded"><div class="p-head"><span class="p-q"><span class="glyph" style="border:1.5px dashed var(--staff)"></span><h3 style="color:var(--navy)">어제 이전 질문 ${S.old}개 펼치기</h3></span></div><div class="p-body"></div></div>`;
+function draw() {
+  const strips = [...document.querySelectorAll(".strip")];
+  const w = strips[0].offsetWidth;
+  const X = (s) => Math.max(0, Math.min(w, (s - x0) / (x1 - x0) * w));
+  let tk = "", last = -1e9;
+  for (let m = Math.ceil(x0 / step) * step; m < x1; m += step) if (X(m) > 18 && X(m) < w - 96 && X(m) - last >= 48 && (last = X(m))) tk += `<span class="tk" style="left:${X(m)}px">${hm(m)}</span>`;
+  tk += `<span class="tk now" style="left:${w}px">지금 ${hms(x1)}</span>`;
+  document.getElementById("ticks").innerHTML = tk;
+  for (const strip of strips) {
+    const t = S.threads.find((x) => x.id === strip.closest(".part").dataset.id);
+    const h = strip.offsetHeight, y = h / 2, o = [];
+    const end = t.end || NOW;
+    const a = Math.max(t.asked, x0), f = t.first ? Math.max(t.first, x0) : end;
+    o.push(`<line x1="${X(a)}" x2="${X(f)}" y1="${y}" y2="${y}" stroke="var(--staff)" stroke-width="1.4"/>`);
+    if (t.first) o.push(`<line x1="${X(f)}" x2="${X(end)}" y1="${y}" y2="${y}" stroke="var(--ink-2)" stroke-width="3.2" stroke-linecap="round"/>`);
+    o.push(`<line x1="${X(t.asked)}" x2="${X(t.asked)}" y1="${y - 6}" y2="${y + 6}" stroke="var(--ink-3)" stroke-width="1.4"/>`);
+    for (const u of t.tools) { const xa = X(u.at), xb = X(u.end || NOW); if (xb - xa > 5) o.push(`<line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" stroke="var(--ink-3)" stroke-width="5" stroke-linecap="round" opacity=".45"/>`); o.push(`<ellipse cx="${xa}" cy="${y}" rx="3.3" ry="2.6" transform="rotate(-22 ${xa} ${y})" fill="var(--ink-2)"/>`); }
+    if (t.end) { const c = t.status === "error" ? "var(--block)" : "var(--ink-2)"; const xe = X(t.end); o.push(`<line x1="${xe - 3}" x2="${xe - 3}" y1="${y - 7}" y2="${y + 7}" stroke="${c}"/><line x1="${xe}" x2="${xe}" y1="${y - 7}" y2="${y + 7}" stroke="${c}" stroke-width="2.4"/>`); }
+    else o.push(`<circle cx="${w}" cy="${y}" r="4" fill="var(--work)"/>`);
+    strip.innerHTML = `<svg>${o.join("")}</svg>`;
+  }
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ask_panel — 시안 A 주문 레일</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../ask_panel/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../ask_panel/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../ask_panel/static/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --floor: #E2E5E9; --floor-deep: #D5D9DE;
+  --panel: #FFFFFF; --panel-sub: #F4F6F8;
+  --paper: #FFFFFF; --paper-head: #F5F6F7; --paper-local: #EEF4F8; --paper-local-head: #E1ECF2;
+  --steel-hi: #F3F5F7; --steel: #B9C0C8; --steel-lo: #8C959F;
+  --ink: #1B222A; --ink-2: #47525E; --ink-3: #66717D; --line: #DCE0E5; --line-2: #C9CFD6;
+  --navy: #23406B; --navy-hover: #1A3255; --navy-weak: #E5EBF3;
+  --run: #9A5800; --run-bg: #FFF0D9; --run-clip: #E0982E;
+  --done: #276E45; --done-bg: #E3F1E8;
+  --err: #A8261D; --err-bg: #FCEAE8; --cancel: #66717D;
+  --sh-panel: 0 1px 2px rgba(22,32,44,.06), 0 2px 8px -2px rgba(22,32,44,.08);
+  --sh-ticket: 0 1px 2px rgba(22,32,44,.08), 0 10px 22px -10px rgba(22,32,44,.28);
+  --sh-float: 0 4px 10px rgba(22,32,44,.10), 0 24px 48px -12px rgba(22,32,44,.32);
+  --r-panel: 14px; --r-field: 10px; --r-ctl: 8px; --r-paper: 6px; --r-tag: 4px;
+  --gap-text: 4px; --gap-chip: 8px; --gap-part: 12px; --gap-zone: 16px; --edge: 24px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--floor); color: var(--ink); font: 400 14px/1.45 Pretendard, "Noto Sans KR", system-ui, sans-serif; display: flex; flex-direction: column; }
+button { font: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ── 주문 패드 (떠 있는 판) ── */
+.station { margin: var(--edge) var(--edge) 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--gap-zone); }
+.pad { background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: var(--gap-zone); display: flex; flex-direction: column; gap: var(--gap-part); }
+.pad textarea { width: 100%; resize: none; border: 1px solid var(--line-2); border-radius: var(--r-field); padding: 10px 12px; font: 400 15px/1.5 inherit; font-family: inherit; color: var(--ink); background: var(--panel); min-height: 48px; }
+.pad textarea:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; border-color: var(--navy); }
+.pad-row { display: flex; align-items: center; gap: var(--gap-part); flex-wrap: wrap; }
+.ctl-label { font: 500 12.5px/1 inherit; font-family: inherit; color: var(--ink-3); }
+.seg { display: inline-flex; background: var(--panel-sub); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 2px; }
+.seg button { border: 0; background: none; padding: 5px 10px; border-radius: 6px; color: var(--ink-2); font-weight: 500; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--navy); box-shadow: 0 1px 2px rgba(22,32,44,.12); }
+.seg button[disabled] { color: #9AA3AD; cursor: not-allowed; }
+.seg .lock { font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
+.pick { border: 1px solid var(--line-2); border-radius: var(--r-ctl); padding: 5px 8px; font: 500 13px/1.2 inherit; font-family: inherit; color: var(--ink); background: var(--panel); }
+.send { margin-left: auto; background: var(--navy); color: #fff; border: 0; border-radius: var(--r-ctl); padding: 8px 16px; font-weight: 600; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.send kbd { font: 500 11.5px/1 inherit; font-family: inherit; opacity: .75; }
+.send:hover { background: var(--navy-hover); }
+.notice { font-size: 12.5px; color: var(--ink-2); }
+
+/* 메모판 */
+.memo { background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: var(--gap-zone); display: flex; flex-direction: column; gap: var(--gap-chip); }
+.memo-head { display: flex; align-items: center; justify-content: space-between; }
+.memo-head h2 { margin: 0; font: 600 13.5px/1.3 inherit; font-family: inherit; }
+.memo p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-2); background: var(--panel-sub); border-radius: var(--r-ctl); padding: 8px 10px; flex: 1; }
+.link { background: none; border: 0; color: var(--navy); font-weight: 500; font-size: 12.5px; padding: 2px 4px; cursor: pointer; }
+.memo-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-3); }
+
+/* ── 레일 ── */
+.pass { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 20px; }
+.zones { display: flex; align-items: baseline; gap: var(--gap-zone); padding: 0 var(--edge) 8px; }
+.zones h2 { margin: 0; font: 600 14px/1.2 inherit; font-family: inherit; display: inline-flex; gap: 6px; align-items: center; }
+.count { font: 600 12px/1 inherit; font-family: inherit; background: var(--floor-deep); color: var(--ink-2); padding: 3px 7px; border-radius: 999px; }
+.zones .hint { color: var(--ink-3); font-size: 12.5px; }
+.zones .spacer { flex: 1; }
+.rail-wrap { position: relative; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; }
+.rail { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: linear-gradient(var(--steel-hi), var(--steel) 45%, var(--steel-lo)); box-shadow: 0 2px 3px rgba(22,32,44,.18); }
+.tickets { display: flex; align-items: flex-start; gap: var(--gap-zone); padding: 0 var(--edge) var(--edge); height: 100%; width: max-content; }
+.split { align-self: stretch; width: 0; border-left: 2px dashed var(--line-2); margin: 22px 4px 0; position: relative; }
+
+.ticket { width: 340px; flex: none; margin-top: 4px; background: var(--paper); border-radius: 2px 2px var(--r-paper) var(--r-paper); box-shadow: var(--sh-ticket); display: flex; flex-direction: column; max-height: calc(100% - 4px); position: relative; }
+.ticket[data-backend="local"] { background: var(--paper-local); }
+.clip { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 56px; height: 14px; border-radius: 3px; background: linear-gradient(#D7DCE1, #A9B1BA); box-shadow: 0 1px 2px rgba(22,32,44,.25); }
+.ticket[data-status="running"] .clip { background: linear-gradient(#F3BD69, var(--run-clip)); }
+.t-head { padding: 16px 16px 12px; background: var(--paper-head); border-bottom: 1px dashed var(--line-2); display: flex; flex-direction: column; gap: 8px; }
+.ticket[data-backend="local"] .t-head { background: var(--paper-local-head); }
+.t-meta { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.tag { font: 500 11.5px/1 inherit; font-family: inherit; padding: 4px 6px; border-radius: var(--r-tag); border: 1px solid var(--line-2); color: var(--ink-2); background: rgba(255,255,255,.7); }
+.t-meta time { margin-left: auto; }
+.t-q { margin: 0; font: 600 15px/1.4 inherit; font-family: inherit; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.t-state { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; }
+.state-run { color: var(--run); background: var(--run-bg); padding: 3px 8px; border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
+.state-run::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--run-clip); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.stamp { color: var(--done); border: 1.5px solid var(--done); border-radius: 4px; padding: 2px 8px; font-weight: 600; transform: rotate(-2deg); background: var(--done-bg); }
+.t-body { padding: 12px 16px; overflow-y: auto; font-size: 14px; line-height: 1.65; color: var(--ink); flex: 1; min-height: 60px; }
+.t-body p { margin: 0 0 8px; } .t-body ul, .t-body ol { margin: 0 0 8px; padding-left: 20px; }
+.t-body code { font-family: ui-monospace, "D2Coding", monospace; font-size: 12.5px; background: rgba(35,64,107,.07); padding: 1px 4px; border-radius: 3px; }
+.followup { margin: 12px 0 8px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-weight: 600; font-size: 13.5px; color: var(--ink-2); }
+.followup::before { content: "이어 물음 · "; color: var(--ink-3); font-weight: 500; }
+.caret { display: inline-block; width: 7px; height: 15px; background: var(--run-clip); vertical-align: -2px; animation: blink 1s infinite; }
+.waiting { color: var(--ink-3); font-size: 13px; }
+.t-foot { padding: 10px 16px 12px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
+.t-foot .grow { flex: 1; }
+.btn { border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); border-radius: var(--r-ctl); padding: 5px 10px; font-weight: 500; font-size: 12.5px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.btn:hover { background: var(--panel-sub); }
+.btn.quiet { border-color: transparent; background: none; color: var(--ink-2); }
+.ask-more { display: flex; gap: 6px; padding: 0 16px 14px; }
+.ask-more input { flex: 1; min-width: 0; border: 1px solid var(--line-2); border-radius: var(--r-ctl); padding: 6px 10px; font: 400 13px/1.3 inherit; font-family: inherit; }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></symbol>
+  <symbol id="i-spike" viewBox="0 0 24 24"><path d="M12 3v14M8 21h8M9 17h6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+
+<div class="station">
+  <section class="pad" aria-label="질문 넣기">
+    <textarea rows="2" placeholder="질문을 넣고 Enter — 답을 기다리지 않고 다음 질문을 바로 넣을 수 있어요"></textarea>
+    <div class="pad-row">
+      <span class="ctl-label">맥락</span>
+      <div class="seg" role="group" aria-label="맥락">
+        <button aria-pressed="false">없음</button><button aria-pressed="true">메모</button><button aria-pressed="false">전체</button>
+      </div>
+      <span class="ctl-label">답할 쪽</span>
+      <div class="seg" role="group" aria-label="답할 쪽">
+        <button aria-pressed="true">Claude</button><button aria-pressed="false">로컬 Qwen</button>
+      </div>
+      <span class="notice">질문·메모가 Anthropic 으로 나갑니다</span>
+      <button class="send"><svg class="i"><use href="#i-send"/></svg>넣기 <kbd>Enter</kbd></button>
+    </div>
+  </section>
+  <aside class="memo" aria-label="메모">
+    <div class="memo-head"><h2>오늘의 메모</h2><button class="link">고치기</button></div>
+    <p id="memo"></p>
+    <div class="memo-foot"><span>맥락 '메모'인 질문에 붙음</span><button class="link">꽂이 12</button></div>
+  </aside>
+</div>
+
+<main class="pass">
+  <div class="zones">
+    <h2>나옴 <span class="count" id="nDone"></span></h2><span class="hint">끝난 순서대로</span>
+    <span class="spacer"></span>
+    <h2>만드는 중 <span class="count" id="nRun"></span></h2><span class="hint">넣은 순서대로</span>
+  </div>
+  <div class="rail-wrap"><div class="rail"></div><div class="tickets" id="tickets"></div></div>
+</main>
+
+<script src="sample.js"></script>
+<script>
+const S = window.SAMPLE;
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function md(t) {
+  const out = []; let list = null;
+  for (const raw of t.split("\n")) {
+    const line = raw.trimEnd();
+    const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+    let m;
+    if ((m = line.match(/^- (.*)/))) { if (list !== "ul") { if (list) out.push(`</${list}>`); out.push("<ul>"); list = "ul"; } out.push(`<li>${inl(m[1])}</li>`); continue; }
+    if ((m = line.match(/^\d+\. (.*)/))) { if (list !== "ol") { if (list) out.push(`</${list}>`); out.push("<ol>"); list = "ol"; } out.push(`<li>${inl(m[1])}</li>`); continue; }
+    if (list) { out.push(`</${list}>`); list = null; }
+    if (line) out.push(`<p>${inl(line)}</p>`);
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("");
+}
+const sec = (a, b) => Math.round((new Date(b) - new Date(a)) / 1000);
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const hhmm = iso => iso.slice(11, 16);
+const CTX = { none: "맥락 없음", memo: "메모", full: "전체" };
+function ticket(t) {
+  const run = t.status === "running";
+  const msgs = t.messages;
+  let body = "";
+  msgs.forEach((m, i) => {
+    if (i === 0) return;
+    if (m.role === "user") body += `<div class="followup">${esc(m.text)}</div>`;
+    else body += m.text ? md(m.text) + (m.status === "streaming" ? '<span class="caret"></span>' : "")
+                        : '<p class="waiting">첫 글자를 기다리는 중…</p>';
+  });
+  const ctx = t.context === "full" ? `전체 · ${esc(t.fork_from)}` : CTX[t.context];
+  const state = run ? `<span class="state-run num">답하는 중 ${mmss(sec(t.created_at, S.now))}</span>`
+                    : `<span class="stamp num">${t.done_rank}번째로 나옴</span><span class="num" style="color:var(--ink-3)">${mmss(sec(t.created_at, t.done_at))} 걸림</span>`;
+  const foot = run ? `<span class="grow"></span><button class="btn quiet"><svg class="i"><use href="#i-expand"/></svg>펼치기</button><button class="btn"><svg class="i"><use href="#i-stop"/></svg>멈추기</button>`
+                   : `<span class="num">$${t.cost_usd.toFixed(3)}</span><span class="grow"></span><button class="btn quiet"><svg class="i"><use href="#i-expand"/></svg>펼치기</button>`;
+  const more = run ? "" : `<div class="ask-more"><input placeholder="이 대화에 이어 묻기"><button class="btn"><svg class="i"><use href="#i-reply"/></svg>잇기</button></div>`;
+  return `<article class="ticket" data-status="${run ? "running" : "done"}" data-backend="${t.backend}">
+    <span class="clip" aria-hidden="true"></span>
+    <header class="t-head"><div class="t-meta"><span class="tag">${t.backend === "claude" ? "Claude" : "로컬 Qwen"}</span><span class="tag">${ctx}</span><time class="num">${hhmm(t.created_at)} 넣음</time></div>
+      <h3 class="t-q">${esc(t.title)}</h3><div class="t-state">${state}</div></header>
+    <div class="t-body">${body}</div>
+    <footer class="t-foot">${foot}</footer>${more}</article>`;
+}
+const done = S.threads.filter(t => t.status !== "running").sort((a, b) => a.done_rank - b.done_rank);
+const run = S.threads.filter(t => t.status === "running").sort((a, b) => a.created_at.localeCompare(b.created_at));
+document.getElementById("tickets").innerHTML = done.map(ticket).join("") + '<div class="split" aria-hidden="true"></div>' + run.map(ticket).join("");
+document.getElementById("nDone").textContent = done.length;
+document.getElementById("nRun").textContent = run.length;
+document.getElementById("memo").textContent = S.memo;
+</script>
+</body>
+</html>

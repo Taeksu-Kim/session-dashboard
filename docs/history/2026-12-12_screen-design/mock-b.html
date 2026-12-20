@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ask_panel — 시안 B 진행 레인</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../ask_panel/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../ask_panel/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../ask_panel/static/fonts/Pretendard-SemiBold.ttf"); }
+:root { --ff: Pretendard, "Noto Sans KR", system-ui, sans-serif;
+  --floor: #E2E5E9; --panel: #fff; --sub: #F4F6F8; --ink: #1B222A; --ink-2: #47525E; --ink-3: #66717D; --line: #DCE0E5; --line-2: #C9CFD6;
+  --navy: #23406B; --navy-weak: #E5EBF3; --run: #9A5800; --run-bar: #E0982E; --done: #276E45; --done-bar: #4F9A6C;
+  --sh: 0 1px 2px rgba(22,32,44,.06), 0 2px 8px -2px rgba(22,32,44,.08); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--floor); color: var(--ink); font: 400 14px/1.45 var(--ff); }
+.wrap { padding: 24px; display: grid; gap: 16px; }
+.panel { background: var(--panel); border-radius: 14px; box-shadow: var(--sh); padding: 16px; }
+.pad { display: flex; gap: 12px; align-items: center; }
+.pad input { flex: 1; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; font: 400 15px/1.4 var(--ff); }
+.send { background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: 600 14px/1 var(--ff); }
+.chip { font: 500 13px/1 var(--ff); color: var(--ink-2); border: 1px solid var(--line); background: var(--sub); border-radius: 8px; padding: 7px 10px; }
+.lanes { padding: 8px 0; }
+.axis { display: grid; grid-template-columns: 300px 1fr 120px; padding: 0 16px 6px; font: 500 12px/1 var(--ff); color: var(--ink-3); }
+.axis .ticks { display: flex; justify-content: space-between; }
+.lane { display: grid; grid-template-columns: 300px 1fr 120px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+.lane.sel { background: var(--navy-weak); }
+.lane h3 { margin: 0; font: 600 14px/1.35 var(--ff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
+.lane .meta { font: 400 12px/1.3 var(--ff); color: var(--ink-3); }
+.track { position: relative; height: 34px; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); border-radius: 4px; }
+.bar { position: absolute; top: 8px; height: 18px; border-radius: 9px; background: var(--run-bar); }
+.bar.done { background: var(--done-bar); }
+.bar .tail { position: absolute; left: calc(100% + 8px); top: 0; white-space: nowrap; font: 400 12.5px/18px var(--ff); color: var(--ink-2); max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.fin { text-align: right; font: 600 13px/1 var(--ff); font-variant-numeric: tabular-nums; }
+.fin.run { color: var(--run); } .fin.done { color: var(--done); }
+.reader { display: grid; grid-template-columns: 1fr 280px; gap: 24px; }
+.reader h2 { margin: 0 0 8px; font: 600 18px/1.35 var(--ff); }
+.reader .body { font: 400 15px/1.75 var(--ff); max-width: 68ch; }
+.reader code { font-size: 13px; background: var(--navy-weak); padding: 1px 4px; border-radius: 3px; }
+.side { border-left: 1px solid var(--line); padding-left: 20px; font-size: 13px; color: var(--ink-2); display: grid; gap: 8px; align-content: start; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel pad"><input placeholder="질문을 넣고 Enter — 기다리지 않고 바로 다음 질문"><span class="chip">맥락: 메모</span><span class="chip">Claude</span><button class="send">넣기</button></div>
+  <div class="panel lanes" id="lanes"></div>
+  <div class="panel reader" id="reader"></div>
+</div>
+<script src="sample.js"></script>
+<script>
+const S = SAMPLE, esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const t0 = new Date(S.threads[0].created_at), span = 90;
+const off = iso => (new Date(iso) - t0) / 1000;
+const last = t => t.messages[t.messages.length - 1];
+let h = `<div class="axis"><span>질문</span><span class="ticks"><span>04:01:58</span><span>+30초</span><span>+60초</span><span>+90초</span></span><span style="text-align:right">결승</span></div>`;
+for (const t of S.threads) {
+  const run = t.status === "running", a = off(t.created_at), b = run ? off(S.now) : off(t.done_at);
+  const tail = (last(t).text.split("\n").filter(Boolean).pop() || "첫 글자를 기다리는 중…").replace(/\*\*|`/g, "");
+  h += `<div class="lane ${t.id === "t3" ? "sel" : ""}"><div><h3>${esc(t.title)}</h3><div class="meta">${t.backend === "claude" ? "Claude" : "로컬 Qwen"} · ${({none:"맥락 없음",memo:"메모",full:"전체"})[t.context]}</div></div>
+    <div class="track"><div class="bar ${run ? "" : "done"}" style="left:${a / span * 100}%;width:${Math.max(1, (b - a) / span * 100)}%"><span class="tail">${run ? esc(tail) : ""}</span></div></div>
+    <div class="fin ${run ? "run" : "done"}">${run ? "답하는 중" : t.done_rank + "번째 도착"}</div></div>`;
+}
+document.getElementById("lanes").innerHTML = h;
+const t = S.threads.find(x => x.id === "t3");
+document.getElementById("reader").innerHTML = `<div><h2>${esc(t.title)}</h2><div class="body">${t.messages.map(m => m.role === "user" ? "" : "<p>" + esc(m.text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n\n/g, "</p><p>") + "</p>").join("")}</div></div>
+  <div class="side"><b>1번째 도착 · 0:23</b><span>Claude · 맥락 없음</span><span>$0.018</span><span>이어 묻기 ↵</span></div>`;
+</script>
+</body>
+</html>

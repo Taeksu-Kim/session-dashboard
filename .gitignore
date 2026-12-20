@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+# 진짜 기록·데이터는 넣지 않는다 (README '보안')
+data/
+*.sqlite
+*.private.md
+docs/history/*/ref/

@@ -1,0 +1,23 @@
+[project]
+name = "session_dashboard"
+version = "0.1.0"
+description = "여러 Claude Code 세션(관리 세션·작업 세션)을 한 화면에서 보고, 세션이 사람에게 묻는 것을 카드로 받아 답하는 로컬 대시보드"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "httpx", "websockets"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["session_dashboard"]
+
+[tool.setuptools.package-data]
+session_dashboard = ["static/*", "static/fonts/*", "static/vendor/xterm/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

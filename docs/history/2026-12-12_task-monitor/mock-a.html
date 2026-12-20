@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 A — 교신 총보</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../ask_panel/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../ask_panel/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../ask_panel/static/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --ff: "Pretendard", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* 바닥 = 보면대 (회청) / 판 = 총보 종이 / 판 안 머리 = 한 톤 어두운 종이 */
+  --floor: #D6DBE2; --floor-ink: #2C3440; --floor-ink-2: #4E5866;
+  --paper: #FFFFFF; --paper-2: #F4F6F8; --rule: #E2E6EB; --staff: #C3CAD3;
+  --ink: #1C222B; --ink-2: #48515E; --ink-3: #636C79;
+  --accent: #2A4B8D; --accent-soft: #E8EEF8;          /* 고른 것·포커스·주 동작만 */
+  --work: #1F7A4A; --block: #B3261E; --block-soft: #FBEDEC; --idle: #8B939E;
+  --term: #12161C; --term-2: #1B2129; --term-ink: #C8D0DA; --term-ink-2: #7D8794;
+  --r-sheet: 14px; --r-inner: 8px; --r-ctl: 6px;
+  --sh-sheet: 0 1px 2px rgba(20,30,45,.10), 0 6px 20px rgba(20,30,45,.10);
+  --gut: 20px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--floor); color: var(--ink); font: 400 14px/1.45 var(--ff); font-variant-numeric: tabular-nums; }
+.shell { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+/* 머리 — 바닥 위에 그대로 (판이 아님) */
+.top { display: flex; align-items: center; gap: 28px; padding: 14px var(--gut) 0; }
+.brand { font-weight: 600; font-size: 15px; color: var(--floor-ink); }
+.tabs { display: flex; gap: 2px; align-self: stretch; }
+.tab { display: flex; align-items: center; gap: 7px; padding: 6px 12px 12px; color: var(--floor-ink-2); font-weight: 500; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab[aria-selected="true"] { color: var(--floor-ink); border-bottom-color: var(--floor-ink); font-weight: 600; }
+.tab .n { font-size: 12px; color: var(--floor-ink-2); font-weight: 500; }
+.tab .q { margin-left: 10px; padding-left: 18px; border-left: 1px solid #B9C1CC; }
+.top .right { margin-left: auto; display: flex; gap: 18px; align-items: center; color: var(--floor-ink-2); font-size: 12.5px; padding-bottom: 10px; }
+.meter { display: flex; align-items: center; gap: 8px; }
+.meter i { display: block; width: 64px; height: 4px; border-radius: 2px; background: #BCC4CE; overflow: hidden; }
+.meter i b { display: block; height: 100%; background: var(--floor-ink-2); }
+.live { display: flex; align-items: center; gap: 6px; }
+.live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--work); }
+
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 44%); gap: var(--gut); padding: 6px var(--gut) var(--gut); min-height: 0; }
+.sheet { background: var(--paper); border-radius: var(--r-sheet); box-shadow: var(--sh-sheet); overflow: auto; min-height: 0; }
+.sheet-head { padding: 18px 22px 14px; background: var(--paper-2); border-bottom: 1px solid var(--rule); border-radius: var(--r-sheet) var(--r-sheet) 0 0; position: sticky; top: 0; z-index: 3; }
+.h-title { display: flex; align-items: baseline; gap: 10px; }
+.h-title .nm { font-size: 19px; font-weight: 600; }
+.h-title .tt { font-size: 16px; font-weight: 500; color: var(--ink-2); }
+.goal { margin: 6px 0 0; color: var(--ink-2); font-size: 13px; max-width: 62ch; }
+.h-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+.h-row b { color: var(--ink); font-weight: 600; }
+.h-row .blk { color: var(--block); font-weight: 600; }
+.seg { margin-left: auto; display: inline-flex; border: 1px solid #CDD3DB; border-radius: var(--r-ctl); background: var(--paper); padding: 2px; }
+.seg button { border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--ink-2); padding: 3px 10px; border-radius: 4px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* 총보 */
+.score { position: relative; padding: 0 22px 8px; }
+.ruler { display: grid; grid-template-columns: var(--lab) 1fr; height: 30px; position: sticky; top: var(--headh); z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.ruler .ticks { position: relative; }
+.ruler .tk { white-space: nowrap; position: absolute; bottom: 6px; transform: translateX(-50%); font-size: 11.5px; color: var(--ink-3); }
+.ruler .now { color: var(--accent); font-weight: 600; transform: translateX(-100%); }
+.staff { display: grid; grid-template-columns: var(--lab) 1fr; border-bottom: 1px solid var(--rule); position: relative; }
+.staff.sub { border-bottom-style: dashed; }
+.lab { padding: 12px 14px 12px 0; position: relative; min-width: 0; cursor: pointer; }
+.staff[aria-selected="true"] .lab::after { content: ""; position: absolute; inset: 4px 6px 4px -10px; background: var(--accent-soft); border-radius: var(--r-inner); z-index: -1; }
+.staff[aria-selected="true"] .lab { z-index: 0; }
+.l1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.l1 .nm { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l1 .role { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.l1 .st { margin-left: auto; font-size: 12px; white-space: nowrap; color: var(--ink-3); }
+.st.working { color: var(--work); font-weight: 500; } .st.blocked { color: var(--block); font-weight: 600; }
+.glyph { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.glyph.working { background: var(--work); box-shadow: 0 0 0 3px rgba(31,122,74,.16); }
+.glyph.idle { border: 1.5px solid var(--idle); }
+.glyph.blocked { background: var(--block); border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
+.glyph.done, .glyph.gone { background: var(--staff); }
+.sum { margin: 4px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.staff.gone .sum, .staff.done .sum { color: var(--ink-3); }
+.tool { margin-top: 5px; display: flex; gap: 8px; font-size: 12px; color: var(--ink-3); min-width: 0; }
+.tool code { font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tool .tn { color: var(--ink-2); font-weight: 500; }
+.tool .ago { margin-left: auto; white-space: nowrap; }
+.staff.sub .lab { padding-left: 22px; padding-top: 9px; padding-bottom: 9px; }
+.staff.sub .l1 .nm { font-size: 13px; font-weight: 500; }
+.staff.sub .sum { font-size: 12.5px; -webkit-line-clamp: 1; color: var(--ink-2); }
+.staff.child .lab { padding-left: 12px; }
+.tree-line { position: absolute; left: -1px; top: 0; bottom: 0; width: 1px; background: var(--staff); }
+.lane { position: relative; }
+.lane svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.over { position: absolute; top: 0; pointer-events: none; z-index: 1; }
+
+/* 사건 */
+.log { padding: 14px 22px 22px; }
+.log h3 { margin: 6px 0 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); display: flex; gap: 8px; }
+.log h3 span { color: var(--ink-3); font-weight: 400; }
+.ev { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--rule); align-items: baseline; font-size: 13px; }
+.ev .no { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--ink-2); font-size: 10.5px; font-weight: 600; display: grid; place-items: center; color: var(--ink-2); transform: translateY(3px); }
+.ev.blocked .no { border-color: var(--block); color: var(--block); }
+.ev time { color: var(--ink-3); font-size: 12px; }
+.ev .who { font-weight: 500; }
+.ev .who i { font-style: normal; color: var(--ink-3); padding: 0 4px; }
+.ev .tx { display: block; color: var(--ink); margin-top: 1px; }
+.ev .tag { font-weight: 600; }
+.ev.blocked .tag { color: var(--block); }
+.ev.minor { color: var(--ink-3); }
+.ev.minor .tx { display: inline; color: var(--ink-3); margin-left: 6px; }
+.ev.minor .who { font-weight: 400; color: var(--ink-3); }
+
+/* 개요 */
+.ov-head { padding: 18px 22px 12px; background: var(--paper-2); border-bottom: 1px solid var(--rule); border-radius: var(--r-sheet) var(--r-sheet) 0 0; display: flex; align-items: baseline; gap: 12px; }
+.ov-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.ov-head p { margin: 0; color: var(--ink-2); font-size: 13px; }
+.trow { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; padding: 16px 22px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.trow:hover { background: #FAFBFC; }
+.trow .nm { font-weight: 600; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+.trow .tt { font-size: 13.5px; color: var(--ink); margin-top: 2px; }
+.trow .co { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.trow .cnt { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; }
+.trow .cnt .blk { color: var(--block); font-weight: 600; }
+.trow.ended { opacity: .62; }
+.srow { display: grid; grid-template-columns: 12px 104px minmax(0, 1fr) 150px; gap: 8px; align-items: center; height: 24px; font-size: 12.5px; }
+.srow .sn { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow .ss { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow .blk { color: var(--block); font-weight: 600; }
+.srow.gone, .srow.gone .ss { color: var(--ink-3); }
+.mini { position: relative; height: 18px; display: block; }
+.mini svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mini-names { position: absolute; left: 0; top: 0; font-size: 11px; color: var(--ink-3); }
+.lastev { margin-top: 8px; font-size: 12.5px; color: var(--ink-2); display: flex; gap: 8px; min-width: 0; }
+.lastev time { color: var(--ink-3); flex: none; }
+.lastev span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lastev .blk { color: var(--block); font-weight: 600; }
+
+/* 터미널 자리 — 실제 장치 (다음 단계) */
+.term { background: var(--term); border-radius: var(--r-sheet); box-shadow: var(--sh-sheet); display: grid; grid-template-rows: auto 1fr; overflow: hidden; min-height: 0; color: var(--term-ink); }
+.term-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: var(--term-2); border-bottom: 1px solid #262E38; font-size: 13px; }
+.term-head .ttl { font-weight: 600; color: #E6EBF1; }
+.term-head .who { color: var(--term-ink); }
+.term-head .who code { font-family: var(--mono); font-size: 12px; color: var(--term-ink-2); margin-left: 6px; }
+.badge-next { margin-left: auto; font-size: 11.5px; color: #E9C77B; border: 1px solid #5B4C2A; padding: 2px 8px; border-radius: 999px; }
+.term-body { padding: 18px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--term-ink-2); }
+.term-body .p { color: #8FB8E8; }
+.term-body .c { color: var(--term-ink); }
+.term-body .note { font-family: var(--ff); font-size: 13px; line-height: 1.55; color: var(--term-ink); max-width: 44ch; margin-top: 18px; padding-top: 14px; border-top: 1px dashed #2E3742; }
+.cursor { display: inline-block; width: 7px; height: 14px; background: var(--term-ink-2); vertical-align: -2px; }
+</style>
+<script src="sample.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">ask_panel</div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="right">
+      <span class="meter" title="한 문장 요약 비용 (이번 시간)">요약 Haiku <i><b id="mb"></b></i> <span id="mt"></span></span>
+      <span class="live">실시간</span>
+    </div>
+  </header>
+  <main class="work">
+    <section class="sheet" id="sheet"></section>
+    <section class="term" aria-label="터미널 (다음 단계)">
+      <div class="term-head"><span class="ttl">터미널</span><span class="who" id="twho"></span><span class="badge-next">다음 단계</span></div>
+      <div class="term-body" id="tbody"></div>
+    </section>
+  </main>
+</div>
+<script>
+const S = window.SAMPLE;
+const view = new URLSearchParams(location.search).get("v") || "detail";
+const TASK = "bzr4";
+const fmt = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const ago = (ms) => { const s = Math.round((S.now - ms) / 1000); return s < 60 ? `${s}초 전` : s < 3600 ? `${Math.round(s / 60)}분 전` : `${Math.round(s / 3600)}시간 전`; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tagOf = (tx) => { const m = /^\[(.+?)\]\s*/.exec(tx); return m ? [m[0].trim(), tx.slice(m[0].length)] : ["", tx]; };
+const stText = { working: "일하는 중", idle: "쉬는 중", blocked: "막힘", done: "끝남", gone: "정리됨" };
+
+// 머리: 탭 (개요 · task 마다 · 질문)
+const tabs = document.getElementById("tabs");
+tabs.innerHTML = `<button class="tab" role="tab" aria-selected="${view === "overview"}">개요</button>` +
+  S.tasks.filter((t) => t.sessions_live > 0).map((t) => `<button class="tab" role="tab" aria-selected="${view === "detail" && t.name === TASK}">
+    <span class="glyph ${t.blocked ? "blocked" : "working"}"></span>${t.name}</button>`).join("") +
+  `<button class="tab" role="tab" aria-selected="false"><span class="q">질문</span></button>`;
+const h = S.health.summarizer;
+document.getElementById("mb").style.width = (h.spent_hour_usd / h.cap_usd * 100) + "%";
+document.getElementById("mt").textContent = `$${h.spent_hour_usd.toFixed(2)} / $${h.cap_usd.toFixed(2)}`;
+
+const sheet = document.getElementById("sheet");
+if (view === "overview") overview(); else detail(S.details[TASK]);
+
+function laneSvg(node, x0, x1, w, hgt, opt = {}) {
+  // 한 세션의 단: 살아 있던 구간 = 선, 도구 호출 = 음표, 막힘 = 붉은 점선, 끝 = 겹세로줄
+  const X = (ms) => Math.max(0, Math.min(w, (ms - x0) / (x1 - x0) * w));
+  const y = hgt / 2;
+  const start = Math.max(node.started_at, x0);
+  const end = node.ended_at || (node.state === "gone" ? (node.activity.at(-1) || node.started_at) : S.now);
+  const parts = [];
+  const sw = opt.thin ? 1 : 1.4;
+  if (end > x0) {
+    const bStart = node.blocked_at || end;
+    parts.push(`<line x1="${X(start)}" x2="${X(Math.min(end, bStart))}" y1="${y}" y2="${y}" stroke="var(--staff)" stroke-width="${sw}"/>`);
+    if (node.blocked_at) parts.push(`<line x1="${X(bStart)}" x2="${X(end)}" y1="${y}" y2="${y}" stroke="var(--block)" stroke-width="2" stroke-dasharray="4 3"/>`);
+    if (node.started_at >= x0) parts.push(`<line x1="${X(start)}" x2="${X(start)}" y1="${y - 7}" y2="${y + 7}" stroke="var(--ink-3)" stroke-width="1.4"/>`);
+    if (node.ended_at || node.state === "gone" || node.state === "done") {
+      const xe = X(end); parts.push(`<line x1="${xe - 3}" x2="${xe - 3}" y1="${y - 7}" y2="${y + 7}" stroke="var(--ink-3)" stroke-width="1"/><line x1="${xe}" x2="${xe}" y1="${y - 7}" y2="${y + 7}" stroke="var(--ink-3)" stroke-width="2.4"/>`);
+    }
+  }
+  const col = opt.thin ? "var(--ink-3)" : "var(--ink-2)";
+  for (const a of node.activity) if (a >= x0) parts.push(`<ellipse cx="${X(a)}" cy="${y}" rx="${opt.thin ? 2.4 : 3.1}" ry="${opt.thin ? 1.9 : 2.4}" transform="rotate(-22 ${X(a)} ${y})" fill="${col}"/>`);
+  if (node.state === "working" && !opt.mini) parts.push(`<circle cx="${X(S.now)}" cy="${y}" r="4" fill="var(--work)"/>`);
+  if (node.state === "blocked" && !opt.mini) parts.push(`<rect x="${X(S.now) - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${X(S.now)} ${y})" fill="var(--block)"/>`);
+  return parts.join("");
+}
+
+function detail(d) {
+  const lab = 286;
+  sheet.style.setProperty("--lab", lab + "px");
+  const sessions = d.tree.filter((n) => n.kind !== "subagent");
+  const live = sessions.filter((n) => !["gone", "done"].includes(n.state)).length;
+  const blocked = d.tree.filter((n) => n.state === "blocked");
+  const x1 = S.now, x0 = S.now - 40 * 60000;
+  // 나무 순서: 소통용 → 세션 → 그 세션의 서브에이전트
+  const order = [];
+  const walk = (k, depth) => d.tree.filter((n) => n.parent_key === k).forEach((n) => { order.push([n, depth]); walk(n.key, depth + 1); });
+  walk(null, 0);
+  const msgs = d.events.filter((e) => e.kind === "message").sort((a, b) => a.at - b.at);
+  msgs.forEach((m, i) => (m.no = i + 1));
+  sheet.innerHTML = `
+    <div class="sheet-head" id="shead">
+      <div class="h-title"><span class="nm">${d.task.name}</span><span class="tt">${esc(d.task.title)}</span></div>
+      <p class="goal">${esc(d.task.goal)}</p>
+      <div class="h-row"><span>세션 <b>${sessions.length - 1}</b>개 중 <b>${live - 1}</b>개 실행</span>
+        ${blocked.length ? `<span class="blk">${blocked.map((b) => b.name).join(", ")} 막힘 ${Math.round((S.now - b0(blocked).blocked_at) / 60000)}분째</span>` : ""}
+        <span>소통용 <b>${esc(d.task.coordinator)}</b></span>
+        <span class="seg" role="group" aria-label="시간 범위"><button aria-pressed="true">40분</button><button>2시간</button><button>처음부터</button></span></div>
+    </div>
+    <div class="score" id="score">
+      <div class="ruler"><div></div><div class="ticks" id="ticks"></div></div>
+      ${order.map(([n, dep]) => `
+        <div class="staff ${n.kind === "subagent" ? "sub" : ""} ${dep === 1 ? "child" : ""} ${n.state}" data-key="${n.key}" aria-selected="${n.key === "bzr4/sim"}">
+          <div class="lab">
+            ${dep > 0 ? `<span class="tree-line" style="left:${dep === 1 ? 2 : 12}px"></span>` : ""}
+            <div class="l1"><span class="glyph ${n.state}"></span><span class="nm">${esc(n.name)}</span>
+              ${n.kind === "coordinator" ? `<span class="role">소통용</span>` : ""}
+              <span class="st ${n.state}">${n.state === "blocked" ? `막힘 ${Math.round((S.now - n.blocked_at) / 60000)}분` : n.state === "gone" && n.ended_at ? `정리됨 ${fmt(n.ended_at)}` : n.state === "done" && n.ended_at ? `끝남 ${fmt(n.ended_at)}` : stText[n.state]}</span></div>
+            ${n.summary ? `<p class="sum">${esc(n.summary.text)}</p>` : ""}
+            ${n.kind !== "subagent" && n.last_tool ? `<div class="tool"><span class="tn">${n.last_tool.name}</span><code>${esc(n.last_tool.brief)}</code><span class="ago">${ago(n.last_tool.at)}</span></div>` : ""}
+          </div>
+          <div class="lane"></div>
+        </div>`).join("")}
+      <svg class="over" id="over"></svg>
+    </div>
+    <div class="log">
+      <h3>사건 <span>최근 것 먼저 · 번호는 총보의 교신 화살</span></h3>
+      ${d.events.slice().sort((a, b) => b.at - a.at).map((e) => {
+        if (e.kind !== "message") return `<div class="ev minor"><span></span><time>${fmt(e.at)}</time><div><span class="who">${esc(e.from)}<i>→</i>${esc(e.to)}</span><span class="tx">${esc(e.text)}</span></div></div>`;
+        const [tag, rest] = tagOf(e.text);
+        return `<div class="ev ${tag === "[막힘]" ? "blocked" : ""}"><span class="no">${e.no}</span><time>${fmt(e.at)}</time>
+          <div><span class="who">${esc(e.from)}<i>→</i>${esc(e.to)}</span><span class="tx"><span class="tag">${tag}</span> ${esc(rest)}</span></div></div>`;
+      }).join("")}
+    </div>`;
+  const headH = document.getElementById("shead").offsetHeight;
+  sheet.style.setProperty("--headh", headH + "px");
+  // 단 그리기
+  requestAnimationFrame(() => {
+    const score = document.getElementById("score");
+    const lanes = [...score.querySelectorAll(".staff")];
+    const lw = lanes[0].querySelector(".lane").offsetWidth;
+    const X = (ms) => (ms - x0) / (x1 - x0) * lw;
+    const ticks = document.getElementById("ticks");
+    for (let m = Math.ceil(x0 / 300000) * 300000; m < x1 - 360000; m += 300000) ticks.insertAdjacentHTML("beforeend", `<span class="tk" style="left:${X(m)}px">${fmt(m)}</span>`);
+    ticks.insertAdjacentHTML("beforeend", `<span class="tk now" style="left:${lw}px">지금 ${fmt(x1)}</span>`);
+    const ys = {};
+    lanes.forEach((el) => {
+      const n = d.tree.find((t) => t.key === el.dataset.key);
+      const lane = el.querySelector(".lane");
+      const hh = lane.offsetHeight;
+      let bars = "";
+      for (let m = Math.ceil(x0 / 300000) * 300000; m < x1; m += 300000) bars += `<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="${hh}" stroke="var(--rule)"/>`;
+      lane.innerHTML = `<svg>${bars}${laneSvg(n, x0, x1, lw, hh, { thin: n.kind === "subagent" })}</svg>`;
+      ys[n.name] = el.offsetTop + hh / 2;
+      if (n.kind === "subagent") ys[n.name.split(" — ")[0] + "@" + n.parent_key] = ys[n.name];
+    });
+    // 교신 화살: 보낸 단 → 받은 단, 같은 시각 세로로
+    const over = document.getElementById("over");
+    const left = lanes[0].querySelector(".lane").offsetLeft;
+    over.style.left = left + "px"; over.setAttribute("width", lw); over.setAttribute("height", score.offsetHeight);
+    over.style.width = lw + "px"; over.style.height = score.offsetHeight + "px";
+    let s = `<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--ink)"/></marker>
+      <marker id="ahr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--block)"/></marker></defs>`;
+    for (const m of msgs) {
+      const ya = ys[m.from], yb = ys[m.to];
+      if (ya == null || yb == null) continue;
+      const x = X(m.at), red = m.text.startsWith("[막힘]");
+      const c = red ? "var(--block)" : "var(--ink)";
+      const dir = yb > ya ? 1 : -1;
+      s += `<line x1="${x}" x2="${x}" y1="${ya + dir * 9}" y2="${yb - dir * 6}" stroke="${c}" stroke-width="1.3" marker-end="url(#${red ? "ahr" : "ah"})"/>`;
+      s += `<circle cx="${x}" cy="${ya}" r="8.5" fill="#fff" stroke="${c}" stroke-width="1.4"/><text x="${x}" y="${ya + 3.6}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${c}" font-family="Pretendard">${m.no}</text>`;
+    }
+    over.innerHTML = s;
+  });
+  // 터미널 자리
+  const sel = d.tree.find((n) => n.key === "bzr4/sim");
+  document.getElementById("twho").innerHTML = `${sel.name}<code>${sel.session_id}</code>`;
+  document.getElementById("tbody").innerHTML = `
+    <div><span class="p">~/side_projects $</span> <span class="c">claude attach ${sel.session_id}</span></div>
+    <div>… ${sel.name} 세션에 붙는 중</div>
+    <div><span class="cursor"></span></div>
+    <div class="note">총보에서 고른 세션의 진짜 Claude Code 터미널이 여기에 열립니다 — 다음 단계에서 붙입니다.
+      지금은 보기만 됩니다: 세션을 고르면 이 칸의 머리가 그 세션으로 바뀝니다.</div>`;
+}
+function b0(a) { return a[0]; }
+
+function overview() {
+  const x1 = S.now, x0 = S.now - 60 * 60000;
+  sheet.innerHTML = `
+    <div class="ov-head"><h2>task ${S.tasks.length}개</h2><p>최근 사건 순 · 세션 줄 오른쪽은 지난 1시간</p></div>
+    ${S.tasks.map((t) => {
+      const d = S.details[t.name];
+      const lanesN = d.tree.filter((n) => n.kind !== "subagent");
+      const ended = t.sessions_live === 0;
+      const [tag, rest] = t.last_event ? tagOf(t.last_event.text) : ["", ""];
+      return `<div class="trow ${ended ? "ended" : ""}" data-t="${t.name}">
+        <div>
+          <div class="nm"><span class="glyph ${t.blocked ? "blocked" : ended ? "gone" : "working"}"></span>${t.name}</div>
+          <div class="tt">${esc(t.title)}</div>
+          <div class="cnt">${ended ? "모두 정리됨" : `세션 ${t.sessions_total - 1}개 중 ${t.sessions_live - 1}개 실행`}${t.blocked ? ` · <span class="blk">막힘 ${t.blocked}</span>` : ""}</div>
+          <div class="co">소통용 ${esc(t.coordinator)}</div>
+        </div>
+        <div>
+          ${lanesN.map((n) => `<div class="srow ${n.state}"><span class="glyph ${n.state}"></span><span class="sn">${esc(n.name)}</span>
+            <span class="ss">${n.state === "blocked" ? `<b class="blk">막힘 ${Math.round((S.now - n.blocked_at) / 60000)}분</b> ` : ""}${n.summary ? esc(n.summary.text) : (n.state === "gone" ? "정리됨" : "")}</span>
+            <span class="mini" data-mini="${t.name}" data-key="${n.key}"></span></div>`).join("")}
+          <div class="lastev"><time>${t.last_event ? fmt(t.last_event.at) : ""}</time><span>${tag ? `<b class="${tag === "[막힘]" ? "blk" : ""}">${tag}</b> ` : ""}${esc(rest)}</span></div>
+        </div>
+      </div>`;
+    }).join("")}`;
+  requestAnimationFrame(() => {
+    sheet.querySelectorAll("[data-mini]").forEach((el) => {
+      const d = S.details[el.dataset.mini];
+      const n = d.tree.find((x) => x.key === el.dataset.key);
+      const w = el.offsetWidth;
+      el.innerHTML = `<svg>${laneSvg(n, x0, x1, w, 18, { mini: true, thin: true })}</svg>`;
+    });
+  });
+  document.getElementById("twho").innerHTML = `고른 세션 없음`;
+  document.getElementById("tbody").innerHTML = `
+    <div><span class="p">~/side_projects $</span> <span class="cursor"></span></div>
+    <div class="note">진짜 Claude Code 터미널이 여기에 열립니다 — 다음 단계에서 붙입니다.
+      task 를 열고 세션을 고르면 그 세션으로 들어가고, 고르지 않으면 새 세션을 엽니다.</div>`;
+}
+</script>
+</body>
+</html>
