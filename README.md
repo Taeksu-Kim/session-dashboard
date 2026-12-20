@@ -36,6 +36,35 @@ LLM 은 세션 한 줄 요약(Haiku, 끌 수 있음)에만 쓴다.
    본문에 `## 정책`·`## 체크리스트`·`## 세션`·`## 예약`·`## 상태`. 관리 세션은 이름이 아니라 id 로 알아본다 — 이름은 프로젝트끼리 겹치고,
    bg 세션 프로세스는 턴이 끝나면 내려가기 때문이다. job 기록이 남아 있으면 끝난 관리 세션도 목록에 '잠든 세션'으로 두고, 붙거나 글을 넣으면 다시 뜬다.
 
+## Claude Code에 맡기기
+새 PC에서 Claude Code를 켜고 아래를 붙여 넣으면 다음 절("처음 설정")을 순서대로 한다.
+
+````
+세션 대시보드와 multi-session 스킬을 이 PC에 세팅해 줘.
+
+- 작업 공간: <세션을 띄울 프로젝트 폴더들의 부모 폴더, 예: ~/work>
+- 대시보드: https://github.com/Taeksu-Kim/session-dashboard
+- 스킬: https://github.com/Taeksu-Kim/claude-skills (.claude/skills/multi-session)
+
+대시보드 README의 "처음 설정" 절을 먼저 읽고 그 순서대로 해:
+1. 작업 공간 바로 아래에 대시보드를 clone한다. 스킬 레포는 다른 곳에 clone하고, multi-session 폴더만
+   ~/.claude/skills/ 로 복사한다.
+2. 스킬의 protocol.md §1(글 끝 블록 규칙)을 작업 공간 CLAUDE.md에 옮긴다. 파일이 이미 있으면 덧붙인다.
+3. ~/.claude/multi-session.local.md 에 "- task 폴더: <작업 공간>/tasks/" 줄을 넣는다.
+   파이썬 경로와 이 PC 자원(RAM·GPU)도 적는다.
+4. 가상환경을 만들어 `pip install -e .`
+5. 먼저 ASKP_FAKE=1 로 띄워 http://127.0.0.1:8778 이 열리는지 확인한 뒤 끈다.
+   그다음 진짜 모드로 띄워 /api/health 결과를 보여 준다.
+6. 스킬 README의 "multi-session 쓸 때" 절대로, model·effort 없이 서브에이전트를 띄우면 막는 훅을
+   ~/.claude/settings.json 에 넣는다. 기존 설정은 그대로 둔다.
+7. 상시 실행을 원하면 README의 systemd 예시대로 사용자 서비스를 만든다 — 이건 만들기 전에 나에게 묻는다.
+
+끝나면 무엇을 어디에 했는지, 안 된 것과 그 이유를 표로 알려 줘.
+````
+
+세팅 뒤에는 작업 공간에서 Claude Code를 켜고 `관리 세션으로 진행해: <맡길 일>` — 관리 세션이 정책 인터뷰를 하고 task 파일을 만들면
+화면에 그 프로젝트가 뜨고, 세션이 묻는 것이 카드로 올라온다. 화면은 그 PC 안에서만 열린다(127.0.0.1) — 다른 기기에서는 SSH 터널.
+
 ## 처음 설정 — 다른 PC에서
 필요한 것: Linux·macOS·WSL, Python 3.11+, 로그인된 Claude Code (백그라운드 세션 — `claude agents --json` 이 돌아야 한다).
 1. 받기 — 대시보드는 **작업 공간**(세션을 띄울 프로젝트 폴더들의 부모, Claude Code 가 믿는 폴더) 바로 아래에 두면 기본값이 맞는다.
