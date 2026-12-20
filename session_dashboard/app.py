@@ -70,7 +70,7 @@ def create_app(data_dir: Path | str, *, backends: dict[str, ChatBackend] | None 
                schedule_check=None) -> FastAPI:
     """backends 를 안 주면 ASKP_FAKE=1 일 때 가짜, 아니면 진짜(claude·로컬 vLLM). sessions 는 가지 칠 세션 목록 함수.
 
-    모니터: tasks_dir·projects_dir 기본 = ASKP_TASKS_DIR·ASKP_PROJECTS_DIR 환경 변수, 없으면 side_projects/tasks·~/.claude/projects.
+    모니터: tasks_dir·projects_dir 기본 = ASKP_TASKS_DIR·ASKP_PROJECTS_DIR 환경 변수, 없으면 <작업 공간>/tasks·~/.claude/projects.
     ASKP_FAKE=1 이면 data_dir/fake_monitor 에 가짜 묶음을 새로 만들고 재생기(replay 초, 기본 ASKP_FAKE_REPLAY 또는 3, 0=끔)가 덧붙인다.
     살아 있는 세션 목록: 진짜(agents 를 안 줌)는 세션 파일(`~/.claude/sessions`·`~/.claude/jobs`)을 읽고 `claude agents` 는 드문 보충.
     session_files 는 그 읽기 함수(SessionScan 을 돌려줌)를 바꿔 끼울 때. agents 만 주면(가짜 묶음·시험) agents 가 목록이다.

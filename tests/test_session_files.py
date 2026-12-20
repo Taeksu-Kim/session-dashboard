@@ -422,6 +422,12 @@ def test_coordinator_by_id_survives_ended_process(dirs, tmp_path, data_dir):
     assert parse_task(tasks / "stock.md").coordinator_id == "c0ffee05"
     yt = parse_task(tasks / "yt.md")
     assert (yt.coordinator, yt.coordinator_id) == ("관리_세션-h9", "0badc0de")
+    # 같은 잠든 관리 세션인데 8일 동안 안 바뀐 task — 끝난 일로 접혀야 한다
+    (tasks / "old.md").write_text("# old — 시험\n끝 조건: 끝남\n관리: 관리_세션-h5 (id c0ffee05)\n묶음: 주식\n", encoding="utf-8")
+    os.utime(tasks / "old.md", (time.time() - 8 * 86400,) * 2)
+    # 같은 관리 세션이 맡은 다른 task — 7일 안이지만 stock.md 보다 옛 것 (옛 소통용이 task 여럿을 맡던 모양)
+    (tasks / "older2.md").write_text("# older2 — 시험\n끝 조건: 끝남\n관리: 관리_세션-h5 (id c0ffee05)\n묶음: 주식\n", encoding="utf-8")
+    os.utime(tasks / "older2.md", (time.time() - 2 * 86400,) * 2)
     files = SessionFiles(s, j)
     assert not files().rows, "관리 세션이 아닌 done job 은 목록에 안 넣는다"
     app = create_app(data_dir, sessions=lambda: [], tasks_dir=tasks, projects_dir=tmp_path / "projects",
@@ -444,3 +450,8 @@ def test_coordinator_by_id_survives_ended_process(dirs, tmp_path, data_dir):
         assert next(n for n in tree if n["kind"] == "coordinator")["attach"] == {"ok": True, "id": "c0ffee05", "why": None}
         yc = next(c for c in next(x for x in httpx.get(base + "/api/hub").json()["bundles"] if x["key"] == "t:yt")["chain"] if c["role"] == "관리")
         assert yc["state"] == "gone" and not yc.get("bg"), "job 이 없는 id 는 없음"
+        act = {x["key"]: x["active"] for x in httpx.get(base + "/api/hub").json()["bundles"] if x["kind"] == "task"}
+        assert act["t:stock"], "잠든 관리 세션 + 7일 안에 바뀐 task 파일 → 진행 중 (12-20 바자르: 턴마다 '끝난 것'으로 접혀 T 가 갈 곳이 사라짐)"
+        assert not act["t:yt"], "관리 세션 job 이 없으면 진행 중 아님"
+        assert not act["t:old"], "8일 안 바뀐 task 는 관리 세션이 잠들어 있어도 끝난 것"
+        assert not act["t:older2"], "같은 관리 세션의 더 옛 task 는 진행 중 아님"

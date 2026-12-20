@@ -1,4 +1,4 @@
-"""질문 실행기 — 같은 `ChatBackend` 뒤의 구현들 (side_projects REF/AGENT_PRODUCT.md "채팅 세션 2종").
+"""질문 실행기 — 같은 `ChatBackend` 뒤의 구현들 (Claude Code 세션 · 로컬 LLM, 한 화면에서 고른다).
 
 - ClaudeBackend: `claude -p ... --output-format stream-json --include-partial-messages` 를 질문마다 따로 띄운다.
 - LocalBackend: 로컬 vLLM(OpenAI 호환) 스트리밍. 대화 기록은 서비스가 SQLite 에서 넘긴다.
@@ -341,7 +341,8 @@ class _LocalRun:
 
 class LocalBackend:
     name: BackendName = "local"
-    HOWTO = "켜는 법: side_projects/reference/LLM.md 2절 'LLM만' 명령 (vLLM :8002, 기동 40~55초)."
+    HOWTO = ("켜는 법: OpenAI 호환 서버(vLLM 등)를 띄우고 ASKP_LLM_URL(기본 http://<이 머신 IP>:8002/v1)·"
+              "ASKP_LLM_MODEL 을 맞춘 뒤 서버를 다시 켜세요. 안 쓰면 그대로 두어도 됩니다 — 이 선택지만 잠깁니다.")
 
     def __init__(self, base_url: str | None = None) -> None:
         self.base_url = (base_url or default_llm_url()).rstrip("/")

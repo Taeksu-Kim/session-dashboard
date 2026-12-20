@@ -708,6 +708,18 @@ class Monitor:
             out |= {i for i, act in last.items() if act == "spawn"}
         return out
 
+    def _coord_latest(self, now: float) -> dict[str, float]:
+        """관리 세션 bg id → 그 세션이 관리하는 task 파일 중 가장 최근 수정 시각 (tick 마다 한 번 셈)."""
+        if getattr(self, "_cl_at", None) != now:
+            m: dict[str, float] = {}
+            for x in self.tasks.values():
+                if x.source == "file":
+                    i = self.coord_id(x.info)
+                    if i:
+                        m[i] = max(m.get(i, 0.0), x.info.mtime or 0.0)
+            self._cl_at, self._cl = now, m
+        return self._cl
+
     def coord_id(self, info) -> str | None:
         """task 파일 관리 세션의 bg id — 적힌 id, 없으면 그 이름의 bg job 중 가장 최근 것 (이름이 겹쳐도 지난 세션을 잡지 않게).
         세션은 id 로 알아본다: 이름은 프로젝트끼리 겹치고(12-20 관리_세션-h5 둘), 프로세스는 턴이 끝나면 사라진다."""
@@ -1934,7 +1946,14 @@ class Monitor:
         if t.term is not None:
             active = bool(row.get("blocked")) or (row.get("workers_live") or 0) > 0 or bool(row.get("fresh"))
         else:
-            active = (bool(row.get("blocked")) or any(n.state in LIVE_STATES for n in workers)
+            # bg 관리 세션이 있고(살아 있든 잠들었든 — 프로세스는 턴이 끝나면 내려감) task 파일이 7일 안에 바뀌었으면 진행 중.
+            # 전엔 '세션 하나뿐 + 살아 있음'만 쳐서, 관리 세션이 잠들거나 작업 세션을 띄웠다 끝내면 '끝난 것'으로 접혀
+            # T·말하기가 갈 관리 세션이 사라졌다 (12-20 바자르 work-1219-1551 잠듦, 주식 관리_세션-h9 일하는 중). 7일 = keep_ids 와 같은 창
+            # 관리 세션 하나가 task 여럿을 맡았으면(옛 소통용) 가장 최근에 바뀐 task 하나만 — 지난 task 가 다 살아나지 않게
+            coord_on = (coord is not None and bool(coord.bg_id) and coord.state not in ("gone", "failed")
+                        and now - (t.info.mtime or 0) <= 7 * 86400
+                        and (t.info.mtime or 0) >= self._coord_latest(now).get(coord.bg_id, 0))
+            active = (bool(row.get("blocked")) or any(n.state in LIVE_STATES for n in workers) or coord_on
                       or (row["sessions_total"] == 1 and row["sessions_live"] == 1 and bool(t.info.coordinator)))
         members = [n for n in [coord, *workers] if n is not None and n.session_id]
         return {"project": project, "project_by": by, "active": active, "_cost": sids,

@@ -51,7 +51,7 @@ def main() -> None:
     s = sub.add_parser("serve", help="화면·API 서버")
     s.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
     s.add_argument("--port", type=int, default=8778)
-    s.add_argument("--tasks-dir", type=Path, default=None, help="task 파일 폴더 (기본 side_projects/tasks)")
+    s.add_argument("--tasks-dir", type=Path, default=None, help="task 파일 폴더 (기본 ASKP_TASKS_DIR, 없으면 <작업 공간>/tasks)")
     s.add_argument("--projects-dir", type=Path, default=None, help="Claude Code 기록 폴더 (기본 ~/.claude/projects)")
     h = sub.add_parser("handoff", help="관리 세션 넘기기 — 같은 task 파일을 읽는 새 관리 세션으로")
     h.add_argument("--task", type=Path, required=True, help="관리 세션의 task 파일 (머리에 `관리:` 줄)")

@@ -75,7 +75,13 @@ class Service:
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.backends = backends
         self._sessions = sessions
-        self.db = sqlite3.connect(self.data_dir / "session_dashboard.sqlite", check_same_thread=False, isolation_level=None)
+        db_path = self.data_dir / "session_dashboard.sqlite"
+        old = self.data_dir / "ask_panel.sqlite"   # 옛 이름(ask_panel) 때의 DB — 새 DB가 없을 때만 이름을 옮겨 이어 쓴다
+        if old.exists() and not db_path.exists():
+            for suffix in ("", "-wal", "-shm"):
+                if Path(f"{old}{suffix}").exists():
+                    Path(f"{old}{suffix}").rename(f"{db_path}{suffix}")
+        self.db = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.execute("pragma journal_mode=wal")
         self.db.executescript(SCHEMA)

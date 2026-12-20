@@ -1192,7 +1192,7 @@ body.f-drag { cursor: col-resize; user-select: none; }
 .q-morep { margin: 6px 2px 0; font-size: 12px; color: var(--ink-4); }
 
 .n-sec { margin-top: 4px; }
-.n-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-face); background: #DFF0EB; }
+.n-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-face); background: #DFF0EB; container-type: inline-size; }
 .n-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 170px) auto; gap: 10px; align-items: center; padding: 7px 8px 7px 12px; font-size: 13px; }
 .n-row + .n-row { border-top: 1px solid #CFDFDB; }
 .n-row .kd { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
@@ -1202,6 +1202,8 @@ body.f-drag { cursor: col-resize; user-select: none; }
 .n-row .tx small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 1px; }
 .n-row .wo { font-size: 12px; color: var(--ink-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .n-row .wo small { display: block; color: var(--ink-4); overflow: hidden; text-overflow: ellipsis; }
+/* 좁은 칸(프로젝트 화면 왼쪽 ~380px)에선 세션 이름 칸이 170px 를 먼저 차지해 글이 한 글자씩 세로로 찍혔다 (12-20) → 세션 칸을 글 아래 줄로 */
+@container (max-width: 560px) { .n-row { grid-template-columns: 52px minmax(0, 1fr) auto; } .n-row .wo { grid-column: 2; grid-row: 2; } .n-row .ac { grid-column: 3; grid-row: 1 / 3; } .n-row .wo small { display: inline; margin-left: 6px; } }
 .n-row .ac { display: flex; gap: 2px; }
 
 /* ③ 흐름 열 */

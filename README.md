@@ -36,6 +36,32 @@ LLM 은 세션 한 줄 요약(Haiku, 끌 수 있음)에만 쓴다.
    본문에 `## 정책`·`## 체크리스트`·`## 세션`·`## 예약`·`## 상태`. 관리 세션은 이름이 아니라 id 로 알아본다 — 이름은 프로젝트끼리 겹치고,
    bg 세션 프로세스는 턴이 끝나면 내려가기 때문이다. job 기록이 남아 있으면 끝난 관리 세션도 목록에 '잠든 세션'으로 두고, 붙거나 글을 넣으면 다시 뜬다.
 
+## 처음 설정 — 다른 PC에서
+필요한 것: Linux·macOS·WSL, Python 3.11+, 로그인된 Claude Code (백그라운드 세션 — `claude agents --json` 이 돌아야 한다).
+1. 받기 — 대시보드는 **작업 공간**(세션을 띄울 프로젝트 폴더들의 부모, Claude Code 가 믿는 폴더) 바로 아래에 두면 기본값이 맞는다.
+   ```bash
+   cd <작업 공간>
+   git clone https://github.com/Taeksu-Kim/session-dashboard.git
+   git clone https://github.com/Taeksu-Kim/claude-skills.git /tmp/claude-skills
+   cp -r /tmp/claude-skills/.claude/skills/multi-session ~/.claude/skills/     # 관리 세션 절차
+   ```
+2. 글 끝 블록 규칙을 작업 공간 `CLAUDE.md` 에 옮긴다 — 스킬의 `protocol.md` §1. 이게 없으면 세션이 묻는 것이 카드로 안 올라온다.
+3. task 폴더를 하나로 맞춘다. 대시보드는 `<작업 공간>/tasks/` 를 읽고, 스킬은 따로 정하지 않으면 `~/.claude/multi-session-tasks/` 에 쓴다 —
+   그대로면 화면에 프로젝트가 안 보인다. `~/.claude/multi-session.local.md` 에 한 줄:
+   ```
+   - task 폴더: <작업 공간>/tasks/   (git 저장소 밖이어야 한다)
+   ```
+   (반대로 대시보드를 `ASKP_TASKS_DIR=~/.claude/multi-session-tasks` 로 띄워도 된다.)
+4. `cd session-dashboard && pip install -e . && python -m session_dashboard serve` → http://127.0.0.1:8778 .
+   처음엔 `ASKP_FAKE=1` 로 가짜 데이터 화면을 둘러봐도 된다. Claude Code 에서 "관리 세션으로 진행해"라고 하면 task 파일이 생기고 화면에 뜬다.
+
+| 환경 변수 | 뜻 |
+|---|---|
+| `SESSION_DASHBOARD_WORKSPACE` | 작업 공간 (기본: 이 저장소의 상위 폴더) |
+| `ASKP_TASKS_DIR` | task 폴더 (기본 `<작업 공간>/tasks`) |
+| `ASKP_LLM_URL` · `ASKP_LLM_MODEL` | 질문 칸의 로컬 LLM (OpenAI 호환, 기본 `http://<이 머신 IP>:8002/v1`). 없으면 그 선택지만 잠긴다 |
+| `ASKP_FAKE=1` | 가짜 세션·기록 (화면 개발·캡처용) |
+
 ## 띄우기
 ```bash
 pip install -e .                      # fastapi · uvicorn · httpx · websockets
